@@ -1,0 +1,733 @@
+
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kirschen-Rechenspiel (Stufe 1-6)</title>
+    <style>
+        :root {
+            --primary-color: #2c3e50;
+            --accent-color: #e74c3c;
+            --success-color: #2ecc71;
+            --bg-color: #f5f7fa;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            margin: 0;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: var(--primary-color);
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        .game-container {
+            background: white;
+            padding: 25px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            max-width: 800px;
+            width: 100%;
+            text-align: center;
+            box-sizing: border-box;
+        }
+
+        .level-menu {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .level-btn {
+            padding: 8px 15px;
+            background: #e2e8f0;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.2s;
+        }
+
+        .level-btn.active {
+            background: var(--primary-color);
+            color: white;
+        }
+
+        .stats-bar {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 15px;
+            background: #edf2f7;
+            padding: 10px;
+            border-radius: 12px;
+        }
+
+        .stat-dot {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #cbd5e1;
+            border: 2px solid #94a3b8;
+            transition: all 0.3s;
+        }
+
+        .stat-dot.correct { background: var(--success-color); border-color: #27ae60; }
+        .stat-dot.wrong { background: var(--accent-color); border-color: #c0392b; }
+
+        .action-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+
+        .action-btn {
+            padding: 12px 22px;
+            font-size: 18px;
+            font-weight: bold;
+            border: 3px solid transparent;
+            border-radius: 12px;
+            cursor: pointer;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            transition: all 0.15s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .action-btn.selected {
+            transform: scale(1.05);
+            border-color: #2c3e50;
+            box-shadow: 0 6px 12px rgba(0,0,0,0.2);
+        }
+        .btn-red-cherry { background: #ff4d4d; color: white; }
+        .btn-yellow-cherry { background: #f1c40f; color: #2c3e50; }
+        .btn-raven { background: #34495e; color: white; }
+
+        .tree-canopy.raven-active .cherry-click-zone {
+            cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 100 100'><circle cx='50' cy='45' r='32' fill='%2334495e'/><path d='M35 30 Q10 40 15 65 Q45 50 35 30' fill='%232c3e50'/><circle cx='62' cy='38' r='12' fill='white'/><circle cx='64' cy='38' r='5' fill='black'/><circle cx='61' cy='35' r='2' fill='white'/><path d='M70 34 Q98 35 90 55 Q70 48 70 34' fill='%23f39c12' stroke='%23d35400' stroke-width='2'/><path d='M72 44 Q82 45 85 45' stroke='%23d35400' stroke-width='2' fill='none'/></svg>"), pointer;
+        }
+
+        .task-area {
+            background-color: #edf2f7;
+            padding: 15px;
+            border-radius: 15px;
+            font-size: 28px;
+            font-weight: bold;
+            margin-bottom: 20px;
+            min-height: 40px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .target-number {
+            font-size: 38px;
+            color: var(--accent-color);
+            background: white;
+            padding: 2px 15px;
+            border-radius: 10px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            margin: 0 10px;
+        }
+
+        .tree-canopy {
+            position: relative;
+            width: 100%;
+            height: 380px;
+            background: 
+                radial-gradient(circle at 30% 35%, rgba(169, 223, 191, 0.75) 0%, rgba(169, 223, 191, 0) 65%),
+                radial-gradient(circle at 70% 40%, rgba(164, 216, 157, 0.75) 0%, rgba(164, 216, 157, 0) 65%),
+                radial-gradient(circle at 50% 25%, rgba(212, 239, 216, 0.85) 0%, rgba(212, 239, 216, 0) 60%),
+                radial-gradient(circle at 50% 60%, rgba(136, 210, 159, 0.65) 0%, rgba(136, 210, 159, 0) 55%),
+                linear-gradient(to bottom, #e8f4f8, #f4f9f4);
+            border-radius: 20px;
+            margin-bottom: 20px;
+            overflow: hidden;
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.03);
+        }
+
+        .cherry-bunch { position: absolute; width: 110px; height: 110px; }
+        .stem-svg { width: 100%; height: 100%; position: absolute; top: 0; left: 0; z-index: 1; pointer-events: none; }
+        
+        .cherry-click-zone {
+            position: absolute;
+            width: 45px;
+            height: 45px;
+            z-index: 3;
+            bottom: 2px;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+        }
+        .cherry-click-zone.left { left: 4px; }
+        .cherry-click-zone.right { right: 4px; }
+
+        .cherry {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            box-shadow: inset -2px -2px 6px rgba(0,0,0,0.35), 0 3px 5px rgba(0,0,0,0.15);
+            opacity: 0;
+            transform: scale(0);
+            transition: all 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            position: relative;
+        }
+
+        .cherry.red { background: radial-gradient(circle at 9px 9px, #ff5252, #c0392b); }
+        .cherry.yellow { background: radial-gradient(circle at 9px 9px, #fff368, #e67e22); }
+        .cherry.pit { 
+            width: 14px;
+            height: 14px;
+            background: radial-gradient(circle at 4px 4px, #a0522d, #5c2e16); 
+            border-radius: 50%;
+            box-shadow: inset -1px -1px 3px rgba(0,0,0,0.5), 0 2px 3px rgba(0,0,0,0.2);
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        .cherry::after {
+            content: ''; position: absolute; top: 5px; left: 8px; width: 6px; height: 6px; background: rgba(255, 255, 255, 0.8); border-radius: 50%;
+        }
+        .cherry.pit::after { display: none; }
+
+        .cherry-click-zone.active .cherry { opacity: 1; transform: scale(1); }
+        .tree-canopy:not(.stg2-mode) .cherry-click-zone:hover { background: rgba(44, 62, 80, 0.05); }
+
+        .flying-cherry {
+            position: absolute;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            box-shadow: inset -2px -2px 6px rgba(0,0,0,0.35), 0 3px 5px rgba(0,0,0,0.15);
+            z-index: 100;
+            pointer-events: none;
+            transition: all 0.8s cubic-bezier(0.25, 1, 0.5, 1);
+        }
+        .flying-cherry::after {
+            content: ''; position: absolute; top: 5px; left: 8px; width: 6px; height: 6px; background: rgba(255, 255, 255, 0.8); border-radius: 50%;
+        }
+
+        .flying-raven {
+            position: absolute;
+            width: 65px;
+            height: 65px;
+            z-index: 101;
+            pointer-events: none;
+            transition: all 0.75s cubic-bezier(0.25, 1, 0.5, 1);
+        }
+
+        .number-line {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+
+        .num-btn {
+            width: 50px;
+            height: 50px;
+            font-size: 22px;
+            font-weight: bold;
+            background: white;
+            border: 2px solid #cbd5e1;
+            border-radius: 10px;
+            cursor: pointer;
+            box-shadow: 0 3px 6px rgba(0,0,0,0.05);
+            transition: all 0.15s;
+        }
+        .num-btn:hover { background: #edf2f7; transform: translateY(-2px); }
+        .num-btn:active { transform: translateY(0); }
+
+        .feedback-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255,255,255,0.95);
+            z-index: 10; display: flex; justify-content: center; align-items: center; opacity: 0; pointer-events: none; transition: opacity 0.3s ease;
+        }
+        .feedback-overlay.show { opacity: 1; pointer-events: auto; }
+        .smiley { font-size: 160px; animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+
+        .btn-check-stg1 {
+            padding: 12px 35px; font-size: 18px; background-color: var(--primary-color); color: white; border: none; border-radius: 10px; cursor: pointer; font-weight: bold; margin-top: 10px;
+        }
+
+        @keyframes popIn { 0% { transform: scale(0); } 90% { transform: scale(1.1); } 100% { transform: scale(1); } }
+    </style>
+</head>
+<body>
+
+<div class="game-container">
+    <div class="level-menu">
+        <button class="level-btn active" onclick="changeLevel(1)">Stufe 1</button>
+        <button class="level-btn" onclick="changeLevel(2)">Stufe 2</button>
+        <button class="level-btn" onclick="changeLevel(3)">Stufe 3</button>
+        <button class="level-btn" onclick="changeLevel(4)">Stufe 4</button>
+        <button class="level-btn" onclick="changeLevel(5)">Stufe 5</button>
+        <button class="level-btn" onclick="changeLevel(6)">Stufe 6</button>
+    </div>
+
+    <h1 id="game-title">🍒 Stufe 1: Kirschen wachsen lassen 🍒</h1>
+    
+    <div class="stats-bar" id="stats-container"></div>
+    <div id="action-area"></div>
+    <div class="task-area" id="task-text">Lade Aufgabe...</div>
+
+    <div class="tree-canopy" id="canvas-area">
+        <div class="cherry-bunch" style="top: 30px; left: 80px;">
+            <svg class="stem-svg" viewBox="0 0 100 100"><path d="M50,15 Q30,50 25,80 M50,15 Q70,50 75,80" stroke="#55b324" stroke-width="4" fill="none" stroke-linecap="round"/></svg>
+            <div id="c0_l" class="cherry-click-zone left" onclick="handleTreeClick(this, event)"><div class="cherry red"></div></div>
+            <div id="c0_r" class="cherry-click-zone right" onclick="handleTreeClick(this, event)"><div class="cherry red"></div></div>
+        </div>
+        <div class="cherry-bunch" style="top: 35px; left: 450px;">
+            <svg class="stem-svg" viewBox="0 0 100 100"><path d="M50,15 Q30,50 25,80 M50,15 Q70,50 75,80" stroke="#55b324" stroke-width="4" fill="none" stroke-linecap="round"/></svg>
+            <div id="c1_l" class="cherry-click-zone left" onclick="handleTreeClick(this, event)"><div class="cherry red"></div></div>
+            <div id="c1_r" class="cherry-click-zone right" onclick="handleTreeClick(this, event)"><div class="cherry red"></div></div>
+        </div>
+        <div class="cherry-bunch" style="top: 220px; left: 110px;">
+            <svg class="stem-svg" viewBox="0 0 100 100"><path d="M50,15 Q30,50 23,82 M50,15 Q70,50 77,80" stroke="#55b324" stroke-width="4" fill="none" stroke-linecap="round"/></svg>
+            <div id="c2_l" class="cherry-click-zone left" onclick="handleTreeClick(this, event)"><div class="cherry red"></div></div>
+            <div id="c2_r" class="cherry-click-zone right" onclick="handleTreeClick(this, event)"><div class="cherry red"></div></div>
+        </div>
+        <div class="cherry-bunch" style="top: 215px; left: 460px;">
+            <svg class="stem-svg" viewBox="0 0 100 100"><path d="M50,15 Q30,50 25,80 M50,15 Q70,50 75,80" stroke="#55b324" stroke-width="4" fill="none" stroke-linecap="round"/></svg>
+            <div id="c3_l" class="cherry-click-zone left" onclick="handleTreeClick(this, event)"><div class="cherry red"></div></div>
+            <div id="c3_r" class="cherry-click-zone right" onclick="handleTreeClick(this, event)"><div class="cherry red"></div></div>
+        </div>
+        <div class="cherry-bunch" style="top: 130px; left: 270px;">
+            <svg class="stem-svg" viewBox="0 0 100 100"><path d="M50,15 Q30,50 25,80 M50,15 Q72,50 82,76" stroke="#55b324" stroke-width="4" fill="none" stroke-linecap="round"/></svg>
+            <div id="c4_l" class="cherry-click-zone left" onclick="handleTreeClick(this, event)"><div class="cherry red"></div></div>
+            <div id="c4_r" class="cherry-click-zone right" onclick="handleTreeClick(this, event)"><div class="cherry red"></div></div>
+        </div>
+    </div>
+
+    <div id="interface-area"></div>
+</div>
+
+<div class="feedback-overlay" id="feedback-screen" onclick="closeFeedback()">
+    <div class="smiley" id="smiley-content">😊</div>
+</div>
+
+<script>
+    let currentLevel = 1;
+    let targetNumber = 0;
+    let currentAttempt = 0;
+    let stageResults = Array(10).fill(null);
+    
+    let activeTool = 'red'; 
+    let placedColors = [];  
+    let isAnimating = false;
+    let speechAllowed = false; 
+    let lastAnswerWasCorrect = true;
+    let errorCount = 0; 
+
+    const structuralOrder = ["c0_l", "c0_r", "c1_l", "c1_r", "c2_l", "c2_r", "c3_l", "c3_r", "c4_l", "c4_r"];
+
+    function getRavenSVG() {
+        return `
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100%" height="100%">
+            <circle cx="48" cy="48" r="28" fill="#34495e"/>
+            <path d="M28 35 Q5 45 10 68 Q40 55 28 35" fill="#2c3e50"/>
+            <path d="M48 74 Q35 95 20 90 Q30 74 48 74" fill="#2c3e50"/>
+            <path d="M40 75 L35 88 M40 75 L45 88" stroke="#f39c12" stroke-width="4" stroke-linecap="round"/>
+            <path d="M55 75 L50 88 M55 75 L60 88" stroke="#f39c12" stroke-width="4" stroke-linecap="round"/>
+            <circle cx="62" cy="36" r="13" fill="white" stroke="#2c3e50" stroke-width="1"/>
+            <circle cx="64" cy="36" r="6" fill="black"/>
+            <circle cx="61" cy="32" r="2.5" fill="white"/>
+            <path d="M72 32 Q98 33 92 54 Q71 46 72 32" fill="#f1c40f" stroke="#d35400" stroke-width="2"/>
+            <path d="M73 42 Q83 44 87 43" stroke="#d35400" stroke-width="2" fill="none" stroke-linecap="round"/>
+        </svg>`;
+    }
+
+    function speak(text) {
+        if (speechAllowed && 'speechSynthesis' in window) {
+            window.speechSynthesis.cancel();
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'de-DE';
+            utterance.pitch = 1.4; 
+            utterance.rate = 0.95;
+            window.speechSynthesis.speak(utterance);
+        }
+    }
+
+    function enableSpeech() {
+        if(!speechAllowed) {
+            speechAllowed = true;
+            speak(""); 
+        }
+    }
+
+    function drawStatsBar() {
+        const container = document.getElementById('stats-container');
+        container.innerHTML = '';
+        for(let i=0; i<10; i++) {
+            const dot = document.createElement('div');
+            dot.className = 'stat-dot';
+            if (stageResults[i] === true) dot.classList.add('correct');
+            if (stageResults[i] === false) dot.classList.add('wrong');
+            container.appendChild(dot);
+        }
+    }
+
+    function changeLevel(lvl) {
+        enableSpeech();
+        currentLevel = lvl;
+        currentAttempt = 0;
+        errorCount = 0;
+        stageResults = Array(10).fill(null);
+        isAnimating = false;
+        
+        document.querySelectorAll('.level-btn').forEach((btn, idx) => {
+            btn.className = (idx + 1 === lvl) ? 'level-btn active' : 'level-btn';
+        });
+
+        const tree = document.getElementById('canvas-area');
+        tree.classList.remove('raven-active');
+        tree.classList.remove('stg2-mode');
+        
+        renderToolsForLevel(lvl);
+
+        if (lvl === 1) {
+            document.getElementById('game-title').innerText = "🍒 Stufe 1: Kirschen wachsen lassen 🍒";
+        } else if (lvl === 2) {
+            tree.classList.add('stg2-mode');
+            document.getElementById('game-title').innerText = "🍒 Stufe 2: Wie viele Kirschen siehst du? 🍒";
+        } else if (lvl === 3) {
+            document.getElementById('game-title').innerText = "🍒 Stufe 3: Plus-Aufgaben rechnen 🍒";
+        } else if (lvl === 4) {
+            document.getElementById('game-title').innerText = "🍒 Stufe 4: Minus mit dem Raben 🐦🍒";
+        } else if (lvl === 5) {
+            document.getElementById('game-title').innerText = "🍒 Stufe 5: Plus & Minus gemischt 🍒";
+        } else if (lvl === 6) {
+            document.getElementById('game-title').innerText = "🍒 Stufe 6: Kettenaufgaben für Experten 🧩🍒";
+        }
+
+        drawStatsBar();
+        generateTask();
+    }
+
+    function renderToolsForLevel(lvl) {
+        const area = document.getElementById('action-area');
+        area.innerHTML = '';
+        
+        if (lvl === 3) {
+            activeTool = 'red';
+            area.innerHTML = `
+                <div class="action-buttons">
+                    <button id="tool-red" class="action-btn btn-red-cherry selected" onclick="setTool('red')">🔴 Rote Kirsche</button>
+                    <button id="tool-yellow" class="action-btn btn-yellow-cherry" onclick="setTool('yellow')">🟡 Gelbe Kirsche</button>
+                </div>`;
+        } else if (lvl === 4) {
+            activeTool = 'red';
+            area.innerHTML = `
+                <div class="action-buttons">
+                    <button id="tool-red" class="action-btn btn-red-cherry selected" onclick="setTool('red')">🔴 Rote Kirsche</button>
+                    <button id="tool-raven" class="action-btn btn-raven" onclick="setTool('raven')">🐦 Rabe aktivieren</button>
+                </div>`;
+        } else if (lvl === 5 || lvl === 6) {
+            activeTool = 'red';
+            area.innerHTML = `
+                <div class="action-buttons">
+                    <button id="tool-red" class="action-btn btn-red-cherry selected" onclick="setTool('red')">🔴 Rote Kirsche</button>
+                    <button id="tool-yellow" class="action-btn btn-yellow-cherry" onclick="setTool('yellow')">🟡 Gelbe Kirsche</button>
+                    <button id="tool-raven" class="action-btn btn-raven" onclick="setTool('raven')">🐦 Rabe aktivieren</button>
+                </div>`;
+        }
+    }
+
+    function setTool(tool) {
+        enableSpeech();
+        activeTool = tool;
+        
+        document.querySelectorAll('.action-btn').forEach(btn => btn.classList.remove('selected'));
+        const activeBtn = document.getElementById(`tool-${tool}`);
+        if(activeBtn) activeBtn.classList.add('selected');
+
+        const tree = document.getElementById('canvas-area');
+        if (tool === 'raven') {
+            tree.classList.add('raven-active');
+        } else {
+            tree.classList.remove('raven-active');
+        }
+    }
+
+    function generateTask() {
+        errorCount = 0;
+        structuralOrder.forEach(id => {
+            const zone = document.getElementById(id);
+            zone.classList.remove('active');
+            zone.querySelector('.cherry').className = "cherry red";
+        });
+        placedColors = [];
+        const tree = document.getElementById('canvas-area');
+        tree.classList.remove('raven-active');
+        if(document.getElementById('tool-red')) setTool('red');
+
+        if (currentAttempt >= 10) {
+            let correctCount = stageResults.filter(r => r === true).length;
+            speak(`Du hast das Spiel beendet! Du hast ${correctCount} von 10 Aufgaben richtig gelöst.`);
+            alert(`Spielrunde beendet! Ergebnis: ${correctCount}/10 richtig.`);
+            changeLevel(currentLevel);
+            return;
+        }
+
+        if (currentLevel === 1) {
+            targetNumber = Math.floor(Math.random() * 10) + 1;
+            document.getElementById('task-text').innerHTML = `Lass genau <span class="target-number">${targetNumber}</span> Kirschen am Baum wachsen!`;
+            document.getElementById('interface-area').innerHTML = '<button class="btn-check-stg1" onclick="checkStage1()">Fertig! Überprüfen ✔</button>';
+            speak(`Lass genau ${targetNumber} Kirschen am Baum wachsen!`);
+        } 
+        else if (currentLevel === 2) {
+            targetNumber = Math.floor(Math.random() * 11);
+            for(let i = 0; i < targetNumber; i++) {
+                document.getElementById(structuralOrder[i]).classList.add('active');
+            }
+            document.getElementById('task-text').innerHTML = `Zähle die Kirschen am Baum!`;
+            speak("Wie viele Kirschen siehst du?");
+            buildNumberLine();
+        } 
+        else if (currentLevel === 3) {
+            let num1 = Math.floor(Math.random() * 10); 
+            let num2 = Math.floor(Math.random() * (11 - num1)); 
+            targetNumber = num1 + num2;
+            document.getElementById('task-text').innerHTML = `${num1} + ${num2} = __`;
+            speak(`${num1} plus ${num2}`);
+            buildNumberLine();
+        }
+        else if (currentLevel === 4) {
+            let num1 = Math.floor(Math.random() * 9) + 2; 
+            let num2 = Math.floor(Math.random() * num1) + 1; 
+            targetNumber = num1 - num2;
+            document.getElementById('task-text').innerHTML = `${num1} - ${num2} = __`;
+            speak(`${num1} minus ${num2}`);
+            buildNumberLine();
+        }
+        else if (currentLevel === 5) {
+            let isPlus = Math.random() < 0.5;
+            if (isPlus) {
+                let num1 = Math.floor(Math.random() * 10);
+                let num2 = Math.floor(Math.random() * (11 - num1));
+                targetNumber = num1 + num2;
+                document.getElementById('task-text').innerHTML = `${num1} + ${num2} = __`;
+                speak(`${num1} plus ${num2}`);
+            } else {
+                let num1 = Math.floor(Math.random() * 9) + 2;
+                let num2 = Math.floor(Math.random() * num1) + 1;
+                targetNumber = num1 - num2;
+                document.getElementById('task-text').innerHTML = `${num1} - ${num2} = __`;
+                speak(`${num1} minus ${num2}`);
+            }
+            buildNumberLine();
+        }
+        else if (currentLevel === 6) {
+            let a = Math.floor(Math.random() * 6) + 2; 
+            let b = Math.floor(Math.random() * (11 - a)); 
+            let sum = a + b;
+            let c = Math.floor(Math.random() * (sum)) + 1; 
+            targetNumber = sum - c;
+            
+            document.getElementById('task-text').innerHTML = `${a} + ${b} - ${c} = __`;
+            speak(`${a} plus ${b} minus ${c}`);
+            buildNumberLine();
+        }
+    }
+
+    function buildNumberLine() {
+        let html = '<div class="number-line">';
+        for(let i=0; i<=10; i++) {
+            html += `<button class="num-btn" onclick="checkAnswer(${i})">${i}</button>`;
+        }
+        html += '</div>';
+        document.getElementById('interface-area').innerHTML = html;
+    }
+
+    function handleTreeClick(clickedZone, event) {
+        enableSpeech();
+        if (currentLevel === 2 || isAnimating) return; 
+
+        if (currentLevel === 1) {
+            clickedZone.classList.toggle('active');
+            return;
+        } 
+
+        const tree = document.getElementById('canvas-area');
+        const treeRect = tree.getBoundingClientRect();
+
+        if (activeTool === 'raven') {
+            if (!clickedZone.classList.contains('active') || placedColors.length === 0) return;
+            if (clickedZone.querySelector('.cherry').classList.contains('pit')) return;
+            
+            isAnimating = true;
+
+            const raven = document.createElement('div');
+            raven.className = 'flying-raven';
+            raven.innerHTML = getRavenSVG();
+            raven.style.left = `${event.clientX - treeRect.left - 32}px`;
+            raven.style.top = `${event.clientY - treeRect.top - 32}px`; 
+            tree.appendChild(raven);
+
+            const zoneRect = clickedZone.getBoundingClientRect();
+            const targetX = zoneRect.left - treeRect.left + (zoneRect.width / 2) - 32;
+            const targetY = zoneRect.top - treeRect.top + (zoneRect.height / 2) - 32;
+
+            let targetIdx = placedColors.length - 1;
+            while(targetIdx >= 0 && placedColors[targetIdx] === 'pit') {
+                targetIdx--;
+            }
+            if(targetIdx >= 0) {
+                placedColors[targetIdx] = 'pit';
+            }
+
+            setTimeout(() => {
+                raven.style.left = `${targetX}px`;
+                raven.style.top = `${targetY}px`;
+            }, 20);
+
+            setTimeout(() => {
+                raven.remove();
+                structuralOrder.forEach(id => document.getElementById(id).classList.remove('active'));
+                redrawTree();
+                isAnimating = false;
+            }, 750);
+
+        } else {
+            let realCherryCount = placedColors.filter(c => c === 'red' || c === 'yellow').length;
+            if (realCherryCount >= 10) {
+                placedColors = [];
+                structuralOrder.forEach(id => document.getElementById(id).classList.remove('active'));
+                speak("Baum leer!");
+                return;
+            }
+
+            isAnimating = true;
+
+            const clickX = event.clientX - treeRect.left - 16; 
+            const clickY = event.clientY - treeRect.top - 16;
+
+            const flyer = document.createElement('div');
+            flyer.className = `flying-cherry`;
+            flyer.style.background = activeTool === 'red' ? 
+                "radial-gradient(circle at 9px 9px, #ff5252, #c0392b)" : 
+                "radial-gradient(circle at 9px 9px, #fff368, #e67e22)";
+            flyer.style.left = `${clickX}px`;
+            flyer.style.top = `${clickY}px`;
+            tree.appendChild(flyer);
+
+            let targetIndex = placedColors.findIndex(c => c === 'pit');
+            if(targetIndex === -1) {
+                targetIndex = placedColors.length;
+            }
+            
+            const targetId = structuralOrder[targetIndex];
+            const targetZone = document.getElementById(targetId);
+            
+            const targetRect = targetZone.getBoundingClientRect();
+            const targetX = targetRect.left - treeRect.left + (targetRect.width / 2) - 16;
+            const targetY = targetRect.top - treeRect.top + (targetRect.height / 2) - 16;
+
+            placedColors[targetIndex] = activeTool;
+
+            setTimeout(() => {
+                flyer.style.left = `${targetX}px`;
+                flyer.style.top = `${targetY}px`;
+            }, 20);
+
+            setTimeout(() => {
+                flyer.remove();
+                redrawTree();
+                isAnimating = false;
+            }, 800);
+        }
+    }
+
+    function redrawTree() {
+        for (let i = 0; i < placedColors.length; i++) {
+            let id = structuralOrder[i];
+            let zone = document.getElementById(id);
+            let cherry = zone.querySelector('.cherry');
+            
+            cherry.className = `cherry ${placedColors[i]}`;
+            zone.classList.add('active');
+        }
+    }
+
+    function checkStage1() {
+        enableSpeech();
+        let count = document.querySelectorAll('.cherry-click-zone.active').length;
+        if (count === targetNumber) showFeedback(true);
+        else showFeedback(false);
+    }
+
+    function checkAnswer(chosenNumber) {
+        enableSpeech();
+        if (chosenNumber === targetNumber) showFeedback(true);
+        else showFeedback(false);
+    }
+
+    function showFeedback(isCorrect) {
+        const overlay = document.getElementById('feedback-screen');
+        const content = document.getElementById('smiley-content');
+        
+        lastAnswerWasCorrect = isCorrect;
+
+        if (isCorrect) {
+            stageResults[currentAttempt] = true;
+            drawStatsBar();
+            currentAttempt++;
+            errorCount = 0; 
+
+            content.innerText = "😊";
+            overlay.classList.add('show');
+            speak("Super gemacht!");
+            setTimeout(closeFeedback, 1500);
+        } else {
+            stageResults[currentAttempt] = false;
+            drawStatsBar();
+            errorCount++; 
+
+            content.innerText = "😢";
+            overlay.classList.add('show');
+            
+            if (errorCount >= 3) {
+                speak("Das war sehr schwer. Lass es dir von einem guten Freund, einer guten Freundin oder einer Erwachsenen erklären. Vielleicht habe ich ja auch einen Fehler gemacht. Ich bin ja nur eine Maschine.");
+            } else {
+                speak("Überprüfe das noch einmal!");
+            }
+        }
+    }
+
+    function closeFeedback() {
+        document.getElementById('feedback-screen').classList.remove('show');
+        
+        if (lastAnswerWasCorrect) {
+            generateTask();
+        } else {
+            if (errorCount < 3) {
+                if (currentLevel === 1) {
+                    speak(`Versuche es noch einmal. Lass genau ${targetNumber} Kirschen am Baum wachsen!`);
+                } else if (currentLevel === 2) {
+                    speak("Zähle noch einmal genau nach. Wie viele Kirschen siehst du?");
+                } else {
+                    speak("Rechne noch einmal nach!");
+                }
+            }
+        }
+    }
+
+    window.onload = function() {
+        changeLevel(1);
+    };
+</script>
+
+</body>
+</html>
